@@ -3,42 +3,76 @@
 import { Bookmark } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/context/AuthContext';
-import { getBookmarkedSlugs, toggleBookmark } from '@/lib/bookmarks';
-import { useEffect, useState } from 'react';
+import { BOOKMARKS_UPDATED_EVENT, getBookmarkedSlugs, toggleBookmark } from '@/lib/bookmarks';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 interface BookmarkButtonProps {
   slug: string;
+  variant?: 'default' | 'icon';
+  className?: string;
 }
 
-export default function BookmarkButton({ slug }: BookmarkButtonProps) {
+export default function BookmarkButton({
+  slug,
+  variant = 'default',
+  className,
+}: BookmarkButtonProps) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [bookmarked, setBookmarked] = useState(false);
 
   useEffect(() => {
-    if (user) {
-      setBookmarked(getBookmarkedSlugs(user.uid).includes(slug));
-    } else {
-      setBookmarked(false);
-    }
+    const sync = () => {
+      setBookmarked(getBookmarkedSlugs(user?.uid).includes(slug));
+    };
+    sync();
+    window.addEventListener(BOOKMARKS_UPDATED_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(BOOKMARKS_UPDATED_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
   }, [user, slug]);
 
-  if (!user) {
-    return null;
-  }
+  const handleToggle = (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
 
-  const handleToggle = () => {
-    const next = toggleBookmark(user.uid, slug);
+    const next = toggleBookmark(user?.uid, slug);
     const isNowBookmarked = next.includes(slug);
     setBookmarked(isNowBookmarked);
     toast({
       title: isNowBookmarked ? 'Article saved' : 'Bookmark removed',
       description: isNowBookmarked
-        ? 'You can find this article in your saved list on the homepage.'
+        ? 'Find it anytime under the Saved filter on the homepage.'
         : 'This article was removed from your saved list.',
     });
   };
+
+  if (variant === 'icon') {
+    return (
+      <Button
+        type="button"
+        variant="secondary"
+        size="icon"
+        onClick={handleToggle}
+        aria-pressed={bookmarked}
+        aria-label={bookmarked ? 'Remove bookmark' : 'Save article'}
+        title={bookmarked ? 'Saved' : 'Save for later'}
+        className={cn(
+          'h-9 w-9 rounded-full shadow-md border border-border/60 backdrop-blur-sm transition-all',
+          bookmarked
+            ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+            : 'bg-background/90 text-foreground hover:bg-background',
+          className
+        )}
+      >
+        <Bookmark className={cn('h-4 w-4', bookmarked && 'fill-current')} />
+      </Button>
+    );
+  }
 
   return (
     <Button
@@ -48,8 +82,9 @@ export default function BookmarkButton({ slug }: BookmarkButtonProps) {
       onClick={handleToggle}
       aria-pressed={bookmarked}
       aria-label={bookmarked ? 'Remove bookmark' : 'Save article'}
+      className={className}
     >
-      <Bookmark className={`mr-2 h-4 w-4 ${bookmarked ? 'fill-current' : ''}`} />
+      <Bookmark className={cn('mr-2 h-4 w-4', bookmarked && 'fill-current')} />
       {bookmarked ? 'Saved' : 'Save'}
     </Button>
   );

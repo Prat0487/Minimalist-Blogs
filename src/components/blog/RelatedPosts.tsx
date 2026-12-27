@@ -11,12 +11,12 @@ export default function RelatedPosts({ posts }: RelatedPostsProps) {
   }
 
   return (
-    <section className="mt-16 pt-10 border-t border-border" aria-labelledby="related-posts-title">
+    <section className="mt-14 pt-10 border-t border-border" aria-labelledby="related-posts-title">
       <h2 id="related-posts-title" className="text-2xl font-headline font-bold mb-6">
-        Related Articles
+        Continue Reading
       </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {posts.map((post) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        {posts.slice(0, 2).map((post) => (
           <BlogPostCard key={post.slug} post={post} />
         ))}
       </div>

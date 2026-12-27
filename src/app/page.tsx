@@ -4,7 +4,7 @@ import PostGridSkeleton from '@/components/blog/PostGridSkeleton';
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<PostGridSkeleton count={6} />}>
+    <Suspense fallback={<PostGridSkeleton showFeatured count={2} />}>
       <HomePageContent />
     </Suspense>
   );

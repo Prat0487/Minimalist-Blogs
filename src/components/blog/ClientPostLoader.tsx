@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getPostBySlug, getRelatedPosts } from '@/lib/posts';
+import { getAdjacentPosts, getPostBySlug, getRelatedPosts } from '@/lib/posts';
 import type { Post } from '@/types';
 import PostArticle from '@/components/blog/PostArticle';
 import PostGridSkeleton from '@/components/blog/PostGridSkeleton';
@@ -45,5 +45,14 @@ export default function ClientPostLoader({ slug }: ClientPostLoaderProps) {
     );
   }
 
-  return <PostArticle post={post} relatedPosts={getRelatedPosts(post)} />;
+  const { prev, next } = getAdjacentPosts(post.slug);
+
+  return (
+    <PostArticle
+      post={post}
+      relatedPosts={getRelatedPosts(post)}
+      prevPost={prev}
+      nextPost={next}
+    />
+  );
 }

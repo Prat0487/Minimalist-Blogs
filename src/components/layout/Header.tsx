@@ -1,4 +1,3 @@
-
 "use client";
 
 import type { FC } from 'react';
@@ -6,8 +5,8 @@ import Logo from '@/components/common/Logo';
 import DarkModeToggle from '@/components/common/DarkModeToggle';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Search, PlusCircle, LogIn, LogOut, Loader2, Settings } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Search, PlusCircle, LogIn, LogOut, Loader2, Settings, X } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
@@ -28,24 +27,35 @@ const Header: FC = () => {
   const initialQuery = currentSearchParams.get('q') || '';
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const { user, signOutUser, loading } = useAuth();
+  const desktopSearchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (pathname === '/') {
-        const newQueryFromUrl = currentSearchParams.get('q') || '';
-        if (newQueryFromUrl !== searchQuery) {
-            setSearchQuery(newQueryFromUrl);
-        }
+      const newQueryFromUrl = currentSearchParams.get('q') || '';
+      setSearchQuery(newQueryFromUrl);
     } else {
-        if (searchQuery !== '') {
-            setSearchQuery('');
-        }
+      setSearchQuery('');
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSearchParams, pathname]);
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchQuery(e.target.value);
-  };
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+        return;
+      }
+      if (desktopSearchRef.current && window.innerWidth >= 640) {
+        e.preventDefault();
+        desktopSearchRef.current.focus();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -56,7 +66,17 @@ const Header: FC = () => {
       router.push('/');
     }
   };
-  
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    if (pathname === '/' && currentSearchParams.get('q')) {
+      const params = new URLSearchParams(currentSearchParams.toString());
+      params.delete('q');
+      const qs = params.toString();
+      router.push(qs ? `/?${qs}` : '/');
+    }
+  };
+
   const getInitials = (name: string | null | undefined) => {
     if (!name) return 'U';
     const names = name.split(' ');
@@ -67,30 +87,53 @@ const Header: FC = () => {
   };
 
   return (
-    <header className="py-4 border-b border-border sticky top-0 z-50 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="py-3.5 border-b border-border/80 sticky top-0 z-50 bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         <Logo />
-        <div className="flex items-center space-x-2 sm:space-x-4 flex-grow justify-end">
+        <div className="flex items-center gap-2 sm:gap-3 flex-grow justify-end">
           <form onSubmit={handleSearchSubmit} className="relative w-full max-w-xs hidden sm:block">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search posts..."
-                className="pl-10 pr-4 py-2 text-sm"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                aria-label="Search posts"
-              />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              ref={desktopSearchRef}
+              type="search"
+              placeholder="Search articles..."
+              className="pl-9 pr-14 py-2 text-sm h-9 bg-card/70"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.currentTarget.blur();
+                }
+              }}
+              aria-label="Search articles"
+            />
+            {searchQuery ? (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5 rounded"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <kbd className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 hidden md:inline-flex h-5 select-none items-center rounded border border-border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+                /
+              </kbd>
+            )}
           </form>
-           <Button variant="outline" size="sm" asChild>
+
+          <Button size="sm" asChild className="h-9">
             <Link href="/posts/new">
               <PlusCircle className="mr-0 sm:mr-2 h-4 w-4" />
-              <span className="hidden sm:inline">Create Post</span>
+              <span className="hidden sm:inline">Write</span>
             </Link>
           </Button>
+
           <DarkModeToggle />
+
           {loading ? (
-            <Button variant="outline" size="icon" disabled>
+            <Button variant="outline" size="icon" disabled className="h-9 w-9">
               <Loader2 className="h-4 w-4 animate-spin" />
             </Button>
           ) : user ? (
@@ -127,26 +170,37 @@ const Header: FC = () => {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" asChild className="h-9">
               <Link href="/auth">
                 <LogIn className="mr-0 sm:mr-2 h-4 w-4" />
-                 <span className="hidden sm:inline">Login</span>
+                <span className="hidden sm:inline">Sign In</span>
               </Link>
             </Button>
           )}
         </div>
       </div>
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-2 sm:hidden">
+
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 mt-2.5 sm:hidden">
         <form onSubmit={handleSearchSubmit} className="relative w-full">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search posts..."
-                className="pl-10 pr-4 py-2 text-sm w-full"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                aria-label="Search posts"
-              />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Input
+            type="search"
+            placeholder="Search articles..."
+            className="pl-9 pr-9 py-2 text-sm w-full h-10 bg-card/70"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label="Search articles"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={handleClearSearch}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </form>
       </div>
     </header>

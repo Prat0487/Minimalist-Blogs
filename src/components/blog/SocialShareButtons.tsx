@@ -1,6 +1,6 @@
 "use client";
 
-import { Share2, Twitter, Facebook, Linkedin, Link2 } from 'lucide-react';
+import { Share2, Twitter, Facebook, Linkedin, Link2, Check } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -14,12 +14,18 @@ interface SocialShareButtonsProps {
 const SocialShareButtons: FC<SocialShareButtonsProps> = ({ url, title }) => {
   const { toast } = useToast();
   const [canNativeShare, setCanNativeShare] = useState(false);
-  const encodedUrl = encodeURIComponent(url);
-  const encodedTitle = encodeURIComponent(title);
+  const [resolvedUrl, setResolvedUrl] = useState(url);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
-  }, []);
+    if (typeof window !== 'undefined') {
+      setResolvedUrl(`${window.location.origin}${window.location.pathname}`);
+    }
+  }, [url]);
+
+  const encodedUrl = encodeURIComponent(resolvedUrl);
+  const encodedTitle = encodeURIComponent(title);
 
   const shareActions = [
     {
@@ -41,7 +47,9 @@ const SocialShareButtons: FC<SocialShareButtonsProps> = ({ url, title }) => {
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(resolvedUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
       toast({ title: 'Link copied', description: 'Article URL copied to your clipboard.' });
     } catch {
       toast({
@@ -54,17 +62,11 @@ const SocialShareButtons: FC<SocialShareButtonsProps> = ({ url, title }) => {
 
   const handleNativeShare = async () => {
     if (!navigator.share) {
-      toast({
-        title: 'Native share not supported',
-        description: 'Your browser does not support native sharing.',
-        variant: 'destructive',
-      });
       return;
     }
 
     try {
-      await navigator.share({ title, url });
-      toast({ title: 'Shared successfully!' });
+      await navigator.share({ title, url: resolvedUrl });
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') {
         return;
@@ -79,7 +81,7 @@ const SocialShareButtons: FC<SocialShareButtonsProps> = ({ url, title }) => {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm font-medium text-muted-foreground">Share:</span>
+      <span className="text-sm font-medium text-muted-foreground mr-1">Share:</span>
       {shareActions.map((action) => (
         <Button
           key={action.name}
@@ -94,7 +96,7 @@ const SocialShareButtons: FC<SocialShareButtonsProps> = ({ url, title }) => {
         </Button>
       ))}
       <Button variant="outline" size="icon" onClick={handleCopyLink} aria-label="Copy link">
-        <Link2 className="h-4 w-4" />
+        {copied ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
       </Button>
       {canNativeShare && (
         <Button variant="outline" size="icon" onClick={handleNativeShare} aria-label="Share">
