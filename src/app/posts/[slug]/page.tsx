@@ -1,4 +1,4 @@
-import { getPostBySlug, getAllPosts, getRelatedPosts } from '@/lib/posts';
+import { getAdjacentPosts, getPostBySlug, getAllPosts, getRelatedPosts } from '@/lib/posts';
 import { isAiConfigured } from '@/lib/ai-config';
 import type { Metadata } from 'next';
 import ClientPostLoader from '@/components/blog/ClientPostLoader';
@@ -47,12 +47,15 @@ export default async function PostPage({ params }: PostPageProps) {
     return <ClientPostLoader slug={slug} />;
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:9002';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || '';
+  const { prev, next } = getAdjacentPosts(post.slug);
 
   return (
     <PostArticle
       post={post}
       relatedPosts={getRelatedPosts(post)}
+      prevPost={prev}
+      nextPost={next}
       siteUrl={siteUrl}
       aiSummariesEnabled={isAiConfigured()}
     />

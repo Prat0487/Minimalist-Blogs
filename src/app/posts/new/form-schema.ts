@@ -5,7 +5,21 @@ export const postFormSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters long."),
   content: z.string().min(10, "Content must be at least 10 characters long."),
   excerpt: z.string().min(5, "Excerpt must be at least 5 characters long."),
-  featuredImage: z.string().url("Please enter a valid URL for the featured image. Use https://placehold.co/800x450.png for a placeholder."),
+  featuredImage: z
+    .string()
+    .trim()
+    .refine(
+      (val) => {
+        if (val.startsWith('/')) return true;
+        try {
+          const parsed = new URL(val);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      'Please enter a valid http(s) URL or choose a preset cover image.'
+    ),
   author: z.string().min(2, "Author name must be at least 2 characters long."),
   category: z.string().min(2, "Category must be at least 2 characters long."),
   tags: z.string().min(1, "Please enter at least one tag, comma-separated."),
