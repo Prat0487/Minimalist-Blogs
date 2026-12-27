@@ -1,8 +1,8 @@
-import DOMPurify from 'isomorphic-dompurify';
+import sanitizeHtml from 'sanitize-html';
 
 export function sanitizePostHtml(dirtyHtml: string): string {
-  return DOMPurify.sanitize(dirtyHtml, {
-    ALLOWED_TAGS: [
+  return sanitizeHtml(dirtyHtml, {
+    allowedTags: [
       'p', 'br', 'hr',
       'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
       'strong', 'b', 'em', 'i', 'u', 's', 'del', 'mark', 'small',
@@ -12,7 +12,25 @@ export function sanitizePostHtml(dirtyHtml: string): string {
       'table', 'thead', 'tbody', 'tr', 'th', 'td',
       'span', 'div',
     ],
-    ALLOWED_ATTR: ['href', 'target', 'rel', 'src', 'alt', 'title', 'class', 'loading', 'data-ai-hint'],
-    ALLOW_DATA_ATTR: false,
+    allowedAttributes: {
+      a: ['href', 'target', 'rel', 'title'],
+      img: ['src', 'alt', 'title', 'loading', 'class'],
+      '*': ['class'],
+    },
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowedSchemesByTag: {
+      img: ['http', 'https'],
+    },
+    transformTags: {
+      a: (tagName, attribs) => {
+        if (attribs.target === '_blank') {
+          return {
+            tagName,
+            attribs: { ...attribs, rel: 'noopener noreferrer' },
+          };
+        }
+        return { tagName, attribs };
+      },
+    },
   });
 }
